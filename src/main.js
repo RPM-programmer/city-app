@@ -1,5 +1,5 @@
 const fetch = window.__TAURI__?.http?.fetch || window.fetch;
-const API_URL = "https://vyazan-city.serveousercontent.com";
+const API_URL = "https://vyazan-city.serveousercontent.com/";
 
 // Элементы интерфейса
 const statusEl = document.getElementById("server-status");
@@ -19,6 +19,57 @@ const newsMsgText = document.getElementById("news-msg-text");
 const newsContainer = document.getElementById("news-list-container");
 const cardTemplate = document.getElementById("news-card-template");
 
+// Дополнительная клиентская очистка HTML (включая расширенный Markdown) перед рендером
+function sanitizeNewsHtml(rawHtml) {
+  if (!rawHtml) return "";
+
+  const temp = document.createElement("div");
+  temp.innerHTML = rawHtml;
+
+  // Удаляем потенциально опасные теги
+  temp
+    .querySelectorAll("script, iframe, object, embed, form, style")
+    .forEach((el) => el.remove());
+
+  // Проверяем все элементы и атрибуты
+  temp.querySelectorAll("*").forEach((el) => {
+    Array.from(el.attributes).forEach((attr) => {
+      if (attr.name.toLowerCase().startsWith("on")) {
+        el.removeAttribute(attr.name);
+      }
+    });
+
+    if (el.tagName === "A") {
+      const href = el.getAttribute("href") || "";
+      if (!/^(https?:\/\/|mailto:|\/)/i.test(href)) {
+        el.removeAttribute("href");
+      } else {
+        el.setAttribute("target", "_blank");
+        el.setAttribute("rel", "noopener noreferrer");
+      }
+    }
+
+    if (el.tagName === "IMG") {
+      const src = el.getAttribute("src") || "";
+      if (!/^https?:\/\//i.test(src)) {
+        el.remove();
+      } else {
+        el.setAttribute("loading", "lazy");
+      }
+    }
+
+    if (el.tagName === "INPUT") {
+      if (el.getAttribute("type") !== "checkbox") {
+        el.remove();
+      } else {
+        el.setAttribute("disabled", "true");
+      }
+    }
+  });
+
+  return temp.innerHTML;
+}
+
 // Переключение вкладок через display: none / block
 function switchTab(tabName) {
   navItems.forEach((btn) => {
@@ -32,7 +83,7 @@ function switchTab(tabName) {
 
 // Загрузка данных с сервера
 async function loadServerData() {
-  statusEl.textContent = "⏳ Синхронизация с сервером...";
+  statusEl.textContent = "Синхронизация с сервером...";
 
   try {
     const response = await fetch(API_URL + "/api/data", {
@@ -62,8 +113,8 @@ async function loadServerData() {
 
     // 1. Управляем баннером игры (display: flex или display: none)
     if (data["future-game"] === true) {
-      gameDateText.textContent = `📅 ${data["game-date"] || "Дата уточняется"}`;
-      gameTimeText.textContent = `⏰ ${data["game-time"] || "Время уточняется"}`;
+      gameDateText.textContent = `${data["game-date"] || "Дата уточняется"}`;
+      gameTimeText.textContent = `${data["game-time"] || "Время уточняется"}`;
       gameBanner.style.display = "flex";
     } else {
       gameBanner.style.display = "none";
@@ -90,11 +141,47 @@ async function loadServerData() {
         const clone = cardTemplate.content.cloneNode(true);
         clone.querySelector(".tpl-title").textContent =
           item.title || "Новость города";
-        clone.querySelector(".tpl-text").textContent = item.text || "";
+
+        // Вставляем отформатированный HTML со ссылками и Markdown-элементами
+        const textEl = clone.querySelector(".tpl-text");
+        textEl.innerHTML = sanitizeNewsHtml(item.text || "");
+
+        // Отображаем прикреплённую картинку как плавно движущуюся мини-ленту
+        const imageBox = clone.querySelector(".tpl-image-box");
+        const tickerTrack = clone.querySelector(".tpl-ticker-track");
+
+        if (item.image && imageBox && tickerTrack) {
+          const images = Array.isArray(item.image) ? item.image : [item.image];
+          const fullUrls = images.map((src) =>
+            src.startsWith("http")
+              ? src
+              : `${API_URL}${src.startsWith("/") ? "" : "/"}${src}`,
+          );
+
+          // Дублируем набор фото, чтобы лента заполняла ширину и крутилась бесшовно
+          const repeatCount = fullUrls.length === 1 ? 6 : 2;
+          const trackItems = [];
+          for (let i = 0; i < repeatCount; i++) {
+            trackItems.push(...fullUrls);
+          }
+
+          trackItems.forEach((url) => {
+            const img = document.createElement("img");
+            img.src = url;
+            img.alt = item.title || "Фото новости";
+            img.loading = "lazy";
+            img.onerror = () => {
+              imageBox.style.display = "none";
+            };
+            tickerTrack.appendChild(img);
+          });
+
+          imageBox.style.display = "block";
+        }
 
         const dateEl = clone.querySelector(".tpl-date");
         if (item.date) {
-          dateEl.textContent = `📅 ${item.date}`;
+          dateEl.textContent = `${item.date}`;
         } else {
           dateEl.style.display = "none";
         }
@@ -110,7 +197,7 @@ async function loadServerData() {
       });
     }
   } catch (error) {
-    statusEl.textContent = "🔴 Ошибка получения данных";
+    statusEl.textContent = "Ошибка получения данных";
     gameBanner.style.display = "none";
     newsContainer.innerHTML = "";
     newsMsgTitle.textContent = "Ошибка подключения";
@@ -118,6 +205,27 @@ async function loadServerData() {
     newsEmptyMsg.style.display = "block";
   }
 }
+
+// Открытие внешних ссылок в системном браузере для Tauri
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a");
+  if (!link) return;
+
+  const href = link.getAttribute("href");
+  if (
+    href &&
+    (href.startsWith("http://") ||
+      href.startsWith("https://") ||
+      href.startsWith("mailto:"))
+  ) {
+    const openExternal =
+      window.__TAURI__?.shell?.open || window.__TAURI__?.opener?.openUrl;
+    if (openExternal) {
+      event.preventDefault();
+      openExternal(href);
+    }
+  }
+});
 
 // События кнопок
 navItems.forEach((btn) => {
@@ -127,4 +235,4 @@ navItems.forEach((btn) => {
 logoHome.addEventListener("click", () => switchTab("news"));
 refreshBtn.addEventListener("click", loadServerData);
 window.addEventListener("DOMContentLoaded", loadServerData);
-setInterval(loadServerData, 30000); // обновлять данные каждые 30 секунд
+setInterval(loadServerData, 30000);

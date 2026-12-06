@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>CITY—APP</title>
     <link rel="icon" type="image/png" href="icon.png" />
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <header class="top-navbar">
@@ -66,8 +66,9 @@
           </p>
           <a
             class="action-link"
-            href="https://vyazan-city.serveousercontent.com/bank/home.html"
+            href="https://serveousercontent.com"
             target="_blank"
+            rel="noopener noreferrer"
             >Открыть сервис Банка на сайте ↗</a
           >
         </div>
@@ -82,10 +83,10 @@
             закрепление за участками, медкарты жителей и экстренные службы.
           </p>
           <a
-          
             class="action-link"
-            href="https://vyazan-city.serveousercontent.com/med/"
+            href="https://serveousercontent.com"
             target="_blank"
+            rel="noopener noreferrer"
             >Открыть сервис Мед. Департамента ↗</a
           >
         </div>
@@ -102,14 +103,18 @@
           <p style="margin-top: 12px">
             <strong>Поддержка и связь:</strong> promanenko214@gmail.com
           </p>
-          <a class="action-link" target="_blank" href="mailto:promanenko214@gmail.com"
+          <a
+            class="action-link"
+            target="_blank"
+            rel="noopener noreferrer"
+            href="mailto:promanenko214@gmail.com"
             >Написать на почту</a
           >
         </div>
       </section>
     </main>
 
-    <!-- Скрытый шаблон одной новости (JS просто клонирует его) -->
+    <!-- Скрытый шаблон одной новости (JS клонирует его) -->
     <template id="news-card-template">
       <article class="city-card">
         <div class="card-header">
@@ -119,12 +124,17 @@
             <span class="card-id tpl-id"></span>
           </div>
         </div>
-        <p class="tpl-text"></p>
+
+        <!-- Компактная плавно прокручивающаяся лента изображений -->
+        <div class="card-image-ticker tpl-image-box" style="display: none">
+          <div class="ticker-track tpl-ticker-track"></div>
+        </div>
+
+        <!-- Контейнер для отформатированного текста (Markdown -> HTML) и ссылок -->
+        <div class="card-content tpl-text"></div>
       </article>
     </template>
-    <script src="main.js" type="module"></script>
-  </body>
-</html>
 
+    <script src="main.js" type="module"></script>
   </body>
 </html>
