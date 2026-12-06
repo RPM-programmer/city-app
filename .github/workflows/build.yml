@@ -16,7 +16,7 @@ jobs:
       - run: npm run tauri build
       - uses: actions/upload-artifact@v4
         with:
-          name: CITY-Windows-Setup-v0.1.1
+          name: CITY-Windows-Setup-v0.2.0
           path: src-tauri/target/release/bundle/nsis/*.exe
 
   build-android:
@@ -49,8 +49,8 @@ jobs:
           keytool -genkey -v -keystore release.keystore -alias city -keyalg RSA -keysize 2048 -validity 10000 -storepass 123456 -keypass 123456 -dname "CN=CITY, OU=Dev, O=CITY, L=City, S=State, C=RU"
           BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | tail -n 1)
           UNSIGNED_APK=$(find src-tauri/gen/android/app/build/outputs/apk -name "*.apk" | head -n 1)
-          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out CITY-v0.1.1-light.apk "$UNSIGNED_APK"
+          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass pass:123456 --key-pass pass:123456 --out CITY-v0.2.0-light.apk "$UNSIGNED_APK"
       - uses: actions/upload-artifact@v4
         with:
-          name: CITY-Android-APK-Light-v0.1.1
-          path: CITY-v0.1.1-light.apk
+          name: CITY-Android-APK-Light-v0.2.0
+          path: CITY-v0.2.0-light.apk
